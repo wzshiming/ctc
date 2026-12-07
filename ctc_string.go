@@ -48,21 +48,23 @@ func (c Color) Bytes() []byte {
 	s := make([]byte, 0, 64)
 	s = append(s, pre...)
 
-	// The lowest mode of a foreground / background wins
-	if v := c.foregroundValue(); c&applyForeground != 0 {
+	// A foreground / background with more than one mode is ignored
+	switch v := c.foregroundValue(); c & foregroundModeMask {
+	case applyForeground:
 		s = appendStandard(s, v, 30, 90)
-	} else if c&applyForeground256 != 0 {
+	case applyForeground256:
 		s = append(s, ";38;5;"...)
 		s = strconv.AppendUint(s, uint64(uint8(v)), 10)
-	} else if c&applyForegroundTrueColor != 0 {
+	case applyForegroundTrueColor:
 		s = appendRGB(s, ";38;2;", v)
 	}
-	if v := c.backgroundValue(); c&applyBackground != 0 {
+	switch v := c.backgroundValue(); c & backgroundModeMask {
+	case applyBackground:
 		s = appendStandard(s, v, 40, 100)
-	} else if c&applyBackground256 != 0 {
+	case applyBackground256:
 		s = append(s, ";48;5;"...)
 		s = strconv.AppendUint(s, uint64(uint8(v)), 10)
-	} else if c&applyBackgroundTrueColor != 0 {
+	case applyBackgroundTrueColor:
 		s = appendRGB(s, ";48;2;", v)
 	}
 	s = appendStyles(s, c)
@@ -73,18 +75,20 @@ func (c Color) Bytes() []byte {
 
 // Name returns color name
 func (c Color) Name() string {
-	if c&(foregroundModeMask|backgroundModeMask|styleMask) == 0 {
+	ss := c.parts(false)
+	if len(ss) == 0 {
 		return "Reset"
 	}
-	return strings.Join(c.parts(false), "")
+	return strings.Join(ss, "")
 }
 
 // Info returns color details info
 func (c Color) Info() string {
-	if c&(foregroundModeMask|backgroundModeMask|styleMask) == 0 {
+	ss := c.parts(true)
+	if len(ss) == 0 {
 		return "Reset"
 	}
-	return strings.Join(c.parts(true), " | ")
+	return strings.Join(ss, " | ")
 }
 
 // parts returns the names of the constants and constructors the color is made of
@@ -92,19 +96,21 @@ func (c Color) Info() string {
 func (c Color) parts(split bool) []string {
 	ss := []string{}
 
-	// The lowest mode of a foreground / background wins
-	if v := c.foregroundValue(); c&applyForeground != 0 {
+	// A foreground / background with more than one mode is ignored
+	switch v := c.foregroundValue(); c & foregroundModeMask {
+	case applyForeground:
 		ss = appendStandardName(ss, "Foreground", v&bright != 0, int(v&white), split)
-	} else if c&applyForeground256 != 0 {
+	case applyForeground256:
 		ss = append(ss, "ForegroundColor256("+strconv.Itoa(int(uint8(v)))+")")
-	} else if c&applyForegroundTrueColor != 0 {
+	case applyForegroundTrueColor:
 		ss = append(ss, "ForegroundTrueColor("+rgbString(v)+")")
 	}
-	if v := c.backgroundValue(); c&applyBackground != 0 {
+	switch v := c.backgroundValue(); c & backgroundModeMask {
+	case applyBackground:
 		ss = appendStandardName(ss, "Background", v&bright != 0, int(v&white), split)
-	} else if c&applyBackground256 != 0 {
+	case applyBackground256:
 		ss = append(ss, "BackgroundColor256("+strconv.Itoa(int(uint8(v)))+")")
-	} else if c&applyBackgroundTrueColor != 0 {
+	case applyBackgroundTrueColor:
 		ss = append(ss, "BackgroundTrueColor("+rgbString(v)+")")
 	}
 	return appendStyleNames(ss, c)

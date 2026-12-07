@@ -5,8 +5,8 @@ package ctc
 // Any foreground, any background and any styles combine freely, e.g. ForegroundRed | BackgroundTrueColor(1, 2, 3) | Bold.
 //
 // The three modes of a foreground (or a background) share the same value bits, so combining two colors
-// of different modes in it, e.g. ForegroundRed | ForegroundColor256(196), does not give either color:
-// the lowest mode wins (standard, then 256-color, then true color) and its value is the bitwise or of both values.
+// of different modes in it, e.g. ForegroundRed | ForegroundColor256(196), cannot give either color:
+// such a foreground (or background) is ignored, as if it was not set, and the conversions clear it.
 //
 // Layout:
 //   - Bits 0-9:   Text styles, bit n-1 is SGR code n (bit 5, SGR 6, and bit 9 are reserved)
@@ -53,14 +53,14 @@ const (
 	// styleMask is the defined text styles
 	styleMask = Bold | Dim | Italic | Underline | Blink | Negative | Hidden | Strike
 
-	// The mode flags of the foreground, the lowest one that is set wins
+	// The mode flags of the foreground, it is ignored if more than one is set
 	applyForeground          Color = 1 << 10
 	applyForeground256       Color = 1 << 11
 	applyForegroundTrueColor Color = 1 << 12
 	foregroundModeMask             = applyForeground | applyForeground256 | applyForegroundTrueColor
 	foregroundShift                = 13
 
-	// The mode flags of the background, the lowest one that is set wins
+	// The mode flags of the background, it is ignored if more than one is set
 	applyBackground          Color = 1 << 37
 	applyBackground256       Color = 1 << 38
 	applyBackgroundTrueColor Color = 1 << 39
@@ -140,24 +140,35 @@ const (
 )
 
 // convert returns the color with the foreground and the background converted to the mode to
+// A foreground / background with more than one mode is cleared
 func (c Color) convert(to uint) Color {
-	if from := mode(c, applyForeground); from != modeNone {
-		v := convertValue(from, c.foregroundValue(), to)
-		c = c&^(foregroundModeMask|foregroundValueMask) | applyForeground<<(to-modeStandard) | Color(v)<<foregroundShift
+	if c&foregroundModeMask != 0 {
+		from, v := mode(c, applyForeground), c.foregroundValue()
+		c &^= foregroundModeMask | foregroundValueMask
+		if from != modeNone {
+			c |= applyForeground<<(to-modeStandard) | Color(convertValue(from, v, to))<<foregroundShift
+		}
 	}
-	if from := mode(c, applyBackground); from != modeNone {
-		v := convertValue(from, c.backgroundValue(), to)
-		c = c&^(backgroundModeMask|backgroundValueMask) | applyBackground<<(to-modeStandard) | Color(v)<<backgroundShift
+	if c&backgroundModeMask != 0 {
+		from, v := mode(c, applyBackground), c.backgroundValue()
+		c &^= backgroundModeMask | backgroundValueMask
+		if from != modeNone {
+			c |= applyBackground<<(to-modeStandard) | Color(convertValue(from, v, to))<<backgroundShift
+		}
 	}
 	return c
 }
 
-// mode returns the mode in effect of the foreground / background whose standard flag is apply: the lowest one that is set
+// mode returns the mode of the foreground / background whose standard flag is apply
+// It is modeNone if no mode or more than one mode is set
 func mode(c Color, apply Color) uint {
-	for m := uint(modeStandard); m <= modeTrueColor; m++ {
-		if c&(apply<<(m-modeStandard)) != 0 {
-			return m
-		}
+	switch c & (apply | apply<<1 | apply<<2) {
+	case apply:
+		return modeStandard
+	case apply << 1:
+		return modeColor256
+	case apply << 2:
+		return modeTrueColor
 	}
 	return modeNone
 }
