@@ -27,16 +27,14 @@ const (
 	BackgroundCyan    Color = applyBackground | cyan<<4
 	BackgroundWhite   Color = applyBackground | white<<4
 
-	// Text styles are untyped constants so they combine with | with every color type.
-	// On their own they are plain integers, not a Color: to print only a style, convert it, e.g. Color(Bold) or Color(Bold | Underline)
-	Underline = 1 << 31 // 0b10000000000000000000000000000000 applyUnderline
-	Negative  = 1 << 30 // 0b01000000000000000000000000000000 applyNegative
-	Strike    = 1 << 29 // 0b00100000000000000000000000000000 applyStrike
-	Hidden    = 1 << 28 // 0b00010000000000000000000000000000 applyHidden
-	Blink     = 1 << 27 // 0b00001000000000000000000000000000 applyBlink
-	Italic    = 1 << 26 // 0b00000100000000000000000000000000 applyItalic
-	Dim       = 1 << 25 // 0b00000010000000000000000000000000 applyDim
-	Bold      = 1 << 24 // 0b00000001000000000000000000000000 applyBold
+	Underline Color = 1 << 31 // 0b10000000000000000000000000000000 applyUnderline
+	Negative  Color = 1 << 30 // 0b01000000000000000000000000000000 applyNegative
+	Strike    Color = 1 << 29 // 0b00100000000000000000000000000000 applyStrike
+	Hidden    Color = 1 << 28 // 0b00010000000000000000000000000000 applyHidden
+	Blink     Color = 1 << 27 // 0b00001000000000000000000000000000 applyBlink
+	Italic    Color = 1 << 26 // 0b00000100000000000000000000000000 applyItalic
+	Dim       Color = 1 << 25 // 0b00000010000000000000000000000000 applyDim
+	Bold      Color = 1 << 24 // 0b00000001000000000000000000000000 applyBold
 
 	// styleMask is the text style bits
 	styleMask = Bold | Dim | Italic | Blink | Hidden | Strike | Negative | Underline
