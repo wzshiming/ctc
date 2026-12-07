@@ -36,13 +36,40 @@ func main() {
 
 ```
 
+## 样式
+
+``` golang
+package main
+
+import (
+	"fmt"
+
+	"github.com/wzshiming/ctc"
+)
+
+func main() {
+	fmt.Println(ctc.Bold|ctc.Underline|ctc.ForegroundGreen, "styled", ctc.Reset)
+}
+
+```
+
+`ctc.Bold`, `ctc.Dim`, `ctc.Italic`, `ctc.Underline`, `ctc.Blink`, `ctc.Negative`, `ctc.Hidden`, `ctc.Strike` 之间以及与颜色之间都用 `|` 组合。样式是否生效取决于终端。
+
+更多示例: [examples/styles](examples/styles)。
+
 ## SGR (Select Graphic Rendition)
 
 |   Value | Description | Behavior                 |
 | ------: | :---------- | :----------------------- |
 |       0 | 恢复默认    | 把所有属性还原到修改之前 |
+|       1 | 加粗        | 加粗文字                 |
+|       2 | 变暗        | 降低亮度                 |
+|       3 | 斜体        | 斜体文字                 |
 |       4 | 下划线      | 添加下划线               |
+|       5 | 闪烁        | 文字闪烁                 |
 |       7 | 交换颜色    | 交换前景和背景的颜色     |
+|       8 | 隐藏        | 隐藏文字                 |
+|       9 | 删除线      | 添加删除线               |
 |   30~37 | 前景        | 非高量的前景颜色         |
 |   40~47 | 背景        | 非高量的背景颜色         |
 |   90~97 | 高亮前景    | 高量的前景颜色           |
