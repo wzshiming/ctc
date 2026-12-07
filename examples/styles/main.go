@@ -10,42 +10,43 @@ func main() {
 	fmt.Println("=== Text Styles ===")
 	fmt.Println()
 
+	// A style on its own is an untyped constant, convert it to a Color to print it
 	// Bold
-	fmt.Println(ctc.Bold, "Bold", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Bold), "Bold", ctc.Reset)
 
 	// Dim
-	fmt.Println(ctc.Dim, "Dim", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Dim), "Dim", ctc.Reset)
 
 	// Italic
-	fmt.Println(ctc.Italic, "Italic", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Italic), "Italic", ctc.Reset)
 
 	// Underline
-	fmt.Println(ctc.Underline, "Underline", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Underline), "Underline", ctc.Reset)
 
 	// Blink
-	fmt.Println(ctc.Blink, "Blink", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Blink), "Blink", ctc.Reset)
 
 	// Negative
-	fmt.Println(ctc.Negative, "Negative", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Negative), "Negative", ctc.Reset)
 
 	// Hidden
-	fmt.Println(ctc.Hidden, "Hidden", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Hidden), "Hidden", ctc.Reset)
 
 	// Strike
-	fmt.Println(ctc.Strike, "Strike", ctc.Reset)
+	fmt.Println(ctc.Color(ctc.Strike), "Strike", ctc.Reset)
 
 	fmt.Println()
 	fmt.Println("=== Combined Styles ===")
 	fmt.Println()
 
 	// Multiple styles combined
-	boldItalic := ctc.Bold | ctc.Italic
+	boldItalic := ctc.Color(ctc.Bold | ctc.Italic)
 	fmt.Println(boldItalic, "Bold + Italic", ctc.Reset)
 
-	boldUnderline := ctc.Bold | ctc.Underline
+	boldUnderline := ctc.Color(ctc.Bold | ctc.Underline)
 	fmt.Println(boldUnderline, "Bold + Underline", ctc.Reset)
 
-	allStyles := ctc.Bold | ctc.Italic | ctc.Underline | ctc.Strike
+	allStyles := ctc.Color(ctc.Bold | ctc.Italic | ctc.Underline | ctc.Strike)
 	fmt.Println(allStyles, "All styles combined", ctc.Reset)
 
 	fmt.Println()

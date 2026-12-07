@@ -36,9 +36,9 @@ func TestExactSequences(t *testing.T) {
 			"\x1b[0;107m", "BackgroundBrightWhite", "BackgroundBright | BackgroundWhite"},
 		{"ForegroundBlue|BackgroundYellow|Underline", ForegroundBlue | BackgroundYellow | Underline,
 			"\x1b[0;34;43;4m", "ForegroundBlueBackgroundYellowUnderline", "ForegroundBlue | BackgroundYellow | Underline"},
-		{"Bold|Italic|Underline", Bold | Italic | Underline,
+		{"Color(Bold|Italic|Underline)", Color(Bold | Italic | Underline),
 			"\x1b[0;1;3;4m", "BoldItalicUnderline", "Bold | Italic | Underline"},
-		{"Negative", Negative,
+		{"Color(Negative)", Color(Negative),
 			"\x1b[0;7m", "Negative", "Negative"},
 		{"ForegroundBright|ForegroundWhite|BackgroundBright|BackgroundWhite|allStyles", ForegroundBright | ForegroundWhite | BackgroundBright | BackgroundWhite | allStyles,
 			"\x1b[0;97;107;1;2;3;4;5;7;8;9m",
@@ -61,7 +61,7 @@ func TestExactSequences(t *testing.T) {
 	}
 }
 
-// The values of the constants that exist since before 256 colors and true colors must never change
+// The values of the constants must never change
 func TestLegacyValues(t *testing.T) {
 	cases := []struct {
 		name string
@@ -88,7 +88,7 @@ func TestLegacyValues(t *testing.T) {
 		{"BackgroundCyan", BackgroundCyan, 0x8060},
 		{"BackgroundWhite", BackgroundWhite, 0x8070},
 		{"Underline", Underline, 0x80000000},
-		{"Negative", Negative, 0x40000000},
+		{"Color(Negative)", Color(Negative), 0x40000000},
 	}
 	for _, tc := range cases {
 		if uint64(tc.c) != tc.want {

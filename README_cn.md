@@ -55,6 +55,8 @@ func main() {
 
 `ctc.Bold`, `ctc.Dim`, `ctc.Italic`, `ctc.Underline`, `ctc.Blink`, `ctc.Negative`, `ctc.Hidden`, `ctc.Strike` 之间以及与颜色之间都用 `|` 组合。样式是否生效取决于终端。
 
+样式是无类型常量, 不是 `ctc.Color` 的值。只输出样式不带颜色时需要转换: `ctc.Color(ctc.Bold)` 或 `ctc.Color(ctc.Bold | ctc.Underline)`。
+
 更多示例: [examples/styles](examples/styles)。
 
 ## SGR (Select Graphic Rendition)

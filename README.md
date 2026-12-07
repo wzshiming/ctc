@@ -55,6 +55,8 @@ func main() {
 
 `ctc.Bold`, `ctc.Dim`, `ctc.Italic`, `ctc.Underline`, `ctc.Blink`, `ctc.Negative`, `ctc.Hidden`, `ctc.Strike` combine with each other and with the colors with `|`. Whether a style is rendered depends on the terminal.
 
+The styles are untyped constants, not `ctc.Color` values. To print a style without a color, convert it: `ctc.Color(ctc.Bold)` or `ctc.Color(ctc.Bold | ctc.Underline)`.
+
 More examples: [examples/styles](examples/styles).
 
 ## SGR (Select Graphic Rendition)
