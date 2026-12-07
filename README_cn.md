@@ -36,18 +36,6 @@ func main() {
 
 ```
 
-## SGR (Select Graphic Rendition)
-
-|   Value | Description | Behavior                 |
-| ------: | :---------- | :----------------------- |
-|       0 | 恢复默认    | 把所有属性还原到修改之前 |
-|       4 | 下划线      | 添加下划线               |
-|       7 | 交换颜色    | 交换前景和背景的颜色     |
-|   30~37 | 前景        | 非高量的前景颜色         |
-|   40~47 | 背景        | 非高量的背景颜色         |
-|   90~97 | 高亮前景    | 高量的前景颜色           |
-| 100~107 | 高亮背景    | 高量的背景颜色           |
-
 ## 许可证
 
 软包根据MIT License。有关完整的许可证文本，请参阅[LICENSE](https://github.com/wzshiming/ctc/blob/master/LICENSE).

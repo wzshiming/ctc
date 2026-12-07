@@ -1,7 +1,6 @@
 package ctc
 
 import (
-	"bytes"
 	"strconv"
 	"strings"
 	"unsafe"
@@ -22,36 +21,51 @@ var cc = []string{
 
 var pre = []byte("\x1b[0")
 
+// styles is the text styles in SGR code order
+var styles = [...]struct {
+	bit  Color
+	code byte
+	name string
+}{
+	{Bold, '1', "Bold"},
+	{Dim, '2', "Dim"},
+	{Italic, '3', "Italic"},
+	{Underline, '4', "Underline"},
+	{Blink, '5', "Blink"},
+	{Negative, '7', "Negative"},
+	{Hidden, '8', "Hidden"},
+	{Strike, '9', "Strike"},
+}
+
 // String returns UnixLike markup
 func (c Color) String() string {
-	b := c.Bytes()
-	return *(*string)(unsafe.Pointer(&b))
+	return bytesToString(c.Bytes())
 }
 
 // Bytes returns UnixLike markup
 func (c Color) Bytes() []byte {
-	s := make([]byte, 0, 16)
+	// Worst case (fg + bg truecolor 255,255,255 plus all eight styles) is 54 bytes
+	s := make([]byte, 0, 64)
 	s = append(s, pre...)
-	if c&applyForeground == applyForeground {
-		if c&ForegroundBright == ForegroundBright {
-			s = appendColor(s, uint8(c&foregroundMask), 90)
-		} else {
-			s = appendColor(s, uint8(c&foregroundMask), 30)
-		}
+
+	// The lowest mode of a foreground / background wins
+	if v := c.foregroundValue(); c&applyForeground != 0 {
+		s = appendStandard(s, v, 30, 90)
+	} else if c&applyForeground256 != 0 {
+		s = append(s, ";38;5;"...)
+		s = strconv.AppendUint(s, uint64(uint8(v)), 10)
+	} else if c&applyForegroundTrueColor != 0 {
+		s = appendRGB(s, ";38;2;", v)
 	}
-	if c&applyBackground == applyBackground {
-		if c&BackgroundBright == BackgroundBright {
-			s = appendColor(s, uint8(c&backgroundMask>>4), 100)
-		} else {
-			s = appendColor(s, uint8(c&backgroundMask>>4), 40)
-		}
+	if v := c.backgroundValue(); c&applyBackground != 0 {
+		s = appendStandard(s, v, 40, 100)
+	} else if c&applyBackground256 != 0 {
+		s = append(s, ";48;5;"...)
+		s = strconv.AppendUint(s, uint64(uint8(v)), 10)
+	} else if c&applyBackgroundTrueColor != 0 {
+		s = appendRGB(s, ";48;2;", v)
 	}
-	if c&Underline == Underline {
-		s = append(s, ';', '4')
-	}
-	if c&Negative == Negative {
-		s = append(s, ';', '7')
-	}
+	s = appendStyles(s, c)
 	s = append(s, 'm')
 
 	return s
@@ -59,65 +73,96 @@ func (c Color) Bytes() []byte {
 
 // Name returns color name
 func (c Color) Name() string {
-	if c&(applyForeground|applyBackground) == 0 {
+	if c&(foregroundModeMask|backgroundModeMask|styleMask) == 0 {
 		return "Reset"
 	}
-
-	buf := bytes.NewBuffer(nil)
-	if c&applyForeground == applyForeground {
-		buf.WriteString("Foreground")
-		if c&ForegroundBright == ForegroundBright {
-			buf.WriteString("Bright")
-		}
-		buf.WriteString(cc[int(c&foregroundMask&white)])
-	}
-	if c&applyBackground == applyBackground {
-		buf.WriteString("Background")
-		if c&BackgroundBright == BackgroundBright {
-			buf.WriteString("Bright")
-		}
-		buf.WriteString(cc[int(((c&backgroundMask)>>4)&white)])
-	}
-	if c&Underline == Underline {
-		buf.WriteString("Underline")
-	}
-	if c&Negative == Negative {
-		buf.WriteString("Negative")
-	}
-	return buf.String()
+	return strings.Join(c.parts(false), "")
 }
 
 // Info returns color details info
 func (c Color) Info() string {
-	if c&(applyForeground|applyBackground) == 0 {
+	if c&(foregroundModeMask|backgroundModeMask|styleMask) == 0 {
 		return "Reset"
 	}
-
-	ss := []string{}
-	if c&applyForeground == applyForeground {
-		if c&ForegroundBright == ForegroundBright {
-			ss = append(ss, "ForegroundBright")
-		}
-		ss = append(ss, "Foreground"+cc[int(c&foregroundMask&white)])
-	}
-	if c&applyBackground == applyBackground {
-		if c&BackgroundBright == BackgroundBright {
-			ss = append(ss, "BackgroundBright")
-		}
-		ss = append(ss, "Background"+cc[int(((c&backgroundMask)>>4)&white)])
-	}
-	if c&Underline == Underline {
-		ss = append(ss, "Underline")
-	}
-	if c&Negative == Negative {
-		ss = append(ss, "Negative")
-	}
-	return strings.Join(ss, " | ")
+	return strings.Join(c.parts(true), " | ")
 }
 
-func appendColor(s []byte, c uint8, off uint8) []byte {
+// parts returns the names of the constants and constructors the color is made of
+// The bright flag is its own part if split is true, otherwise it is merged into the color name
+func (c Color) parts(split bool) []string {
+	ss := []string{}
+
+	// The lowest mode of a foreground / background wins
+	if v := c.foregroundValue(); c&applyForeground != 0 {
+		ss = appendStandardName(ss, "Foreground", v&bright != 0, int(v&white), split)
+	} else if c&applyForeground256 != 0 {
+		ss = append(ss, "ForegroundColor256("+strconv.Itoa(int(uint8(v)))+")")
+	} else if c&applyForegroundTrueColor != 0 {
+		ss = append(ss, "ForegroundTrueColor("+rgbString(v)+")")
+	}
+	if v := c.backgroundValue(); c&applyBackground != 0 {
+		ss = appendStandardName(ss, "Background", v&bright != 0, int(v&white), split)
+	} else if c&applyBackground256 != 0 {
+		ss = append(ss, "BackgroundColor256("+strconv.Itoa(int(uint8(v)))+")")
+	} else if c&applyBackgroundTrueColor != 0 {
+		ss = append(ss, "BackgroundTrueColor("+rgbString(v)+")")
+	}
+	return appendStyleNames(ss, c)
+}
+
+func appendStandardName(ss []string, ground string, bright bool, index int, split bool) []string {
+	if !bright {
+		return append(ss, ground+cc[index])
+	}
+	if split {
+		return append(ss, ground+"Bright", ground+cc[index])
+	}
+	return append(ss, ground+"Bright"+cc[index])
+}
+
+// appendStandard appends the SGR code of a standard color, v is the color (bits 0-2) and the bright flag (bit 3)
+func appendStandard(s []byte, v uint32, normal, bright8 uint64) []byte {
 	s = append(s, ';')
-	n := uint64(off + c&uint8(white))
-	s = strconv.AppendUint(s, n, 10)
+	if v&bright != 0 {
+		return strconv.AppendUint(s, bright8+uint64(v&white), 10)
+	}
+	return strconv.AppendUint(s, normal+uint64(v&white), 10)
+}
+
+func appendRGB(s []byte, prefix string, rgb uint32) []byte {
+	s = append(s, prefix...)
+	s = strconv.AppendUint(s, uint64(uint8(rgb>>16)), 10)
+	s = append(s, ';')
+	s = strconv.AppendUint(s, uint64(uint8(rgb>>8)), 10)
+	s = append(s, ';')
+	s = strconv.AppendUint(s, uint64(uint8(rgb)), 10)
 	return s
+}
+
+func rgbString(rgb uint32) string {
+	return strconv.Itoa(int(uint8(rgb>>16))) + "," + strconv.Itoa(int(uint8(rgb>>8))) + "," + strconv.Itoa(int(uint8(rgb)))
+}
+
+// appendStyles appends the SGR codes of the text styles in style
+func appendStyles(s []byte, style Color) []byte {
+	for _, st := range styles {
+		if style&st.bit != 0 {
+			s = append(s, ';', st.code)
+		}
+	}
+	return s
+}
+
+// appendStyleNames appends the names of the text styles in style
+func appendStyleNames(ss []string, style Color) []string {
+	for _, st := range styles {
+		if style&st.bit != 0 {
+			ss = append(ss, st.name)
+		}
+	}
+	return ss
+}
+
+func bytesToString(b []byte) string {
+	return *(*string)(unsafe.Pointer(&b))
 }
